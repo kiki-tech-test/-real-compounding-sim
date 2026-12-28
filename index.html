@@ -1,20 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Real Compounding vs. Compound Inflation Simulator</title>
+  <title>財務獨立與複利通膨模擬器｜新竹60年零薪資買斷＆實質複利</title>
   <style>
     :root {
       --bg: #0a0a0a;
       --surface: #121212;
+      --surface-2: #181818;
       --border: #2a2a2a;
       --text: #f2f2f2;
       --muted: #8c8c8c;
       --accent: #ffffff;
       --accent-dim: #555555;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --blue: #60a5fa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,56 +27,127 @@
       background: var(--bg);
       color: var(--text);
       font-family: var(--sans);
-      line-height: 1.5;
-      padding: 2rem 1.25rem;
-      max-width: 960px;
+      line-height: 1.6;
+      padding: 2rem 1.25rem 4rem;
+      max-width: 1040px;
       margin: 0 auto;
     }
 
     header {
       border-bottom: 1px solid var(--border);
       padding-bottom: 1.25rem;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
     }
 
     h1 {
-      font-size: 1.35rem;
+      font-size: 1.38rem;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
     }
 
-    .formula {
+    .badge {
       font-family: var(--mono);
-      font-size: 0.85rem;
+      font-size: 0.74rem;
       color: var(--muted);
-      margin-top: 0.4rem;
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.55rem;
+    }
+
+    .subtitle {
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 0.45rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.1rem;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); border-color: #555; }
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
 
     .grid-controls {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 0.9rem;
       margin-bottom: 1.75rem;
     }
 
     .control-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 1rem;
+      padding: 0.95rem 1rem;
     }
 
     .control-header {
       display: flex;
       justify-content: space-between;
-      font-size: 0.8rem;
+      align-items: baseline;
+      font-size: 0.82rem;
       color: var(--muted);
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.5rem;
+      gap: 0.5rem;
     }
 
     .control-value {
       font-family: var(--mono);
       color: var(--text);
       font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .control-hint {
+      font-size: 0.72rem;
+      color: #6b6b6b;
+      margin-top: 0.35rem;
+      font-family: var(--mono);
     }
 
     input[type="range"] {
@@ -83,9 +158,9 @@
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.75rem;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.5rem;
     }
 
     .stat-card {
@@ -94,232 +169,941 @@
       padding: 1rem;
     }
 
-    .stat-label {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
+    .stat-card.highlight {
+      border-color: #666;
+      background: var(--surface-2);
     }
 
+    .stat-label { font-size: 0.76rem; color: var(--muted); }
     .stat-number {
       font-family: var(--mono);
-      font-size: 1.25rem;
-      font-weight: 600;
-      margin-top: 0.35rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 0.3rem;
+      color: var(--text);
     }
-
+    .stat-number.green { color: var(--green); }
+    .stat-number.amber { color: var(--amber); }
     .stat-sub {
       font-family: var(--mono);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted);
       margin-top: 0.25rem;
     }
+
+    .matrix-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.1rem;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td {
+      text-align: left;
+      padding: 0.58rem 0.7rem;
+      border-bottom: 1px solid #202020;
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    td.num, th.num { font-family: var(--mono); text-align: right; }
+    tr.active-row { background: #1b1b1b; }
+    tr.active-row td { color: var(--accent); font-weight: 600; }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .mini-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.8rem 0.9rem;
+    }
+    .mini-title { font-size: 0.74rem; color: var(--muted); }
+    .mini-val { font-family: var(--mono); font-size: 1.02rem; font-weight: 600; margin-top: 0.2rem; }
+    .mini-sub { font-family: var(--mono); font-size: 0.71rem; color: #777; margin-top: 0.15rem; }
 
     .chart-box {
       background: var(--surface);
       border: 1px solid var(--border);
       padding: 1.25rem;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
     }
 
     .legend {
       display: flex;
-      gap: 1.5rem;
-      font-size: 0.8rem;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      font-size: 0.77rem;
       font-family: var(--mono);
-      margin-bottom: 0.75rem;
       color: var(--muted);
     }
+    .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .dot-solid { width: 12px; height: 2px; background: var(--accent); display: inline-block; }
+    .dot-dashed { width: 12px; height: 0; border-top: 2px dashed var(--accent-dim); display: inline-block; }
+    .dot-amber { width: 12px; height: 2px; background: var(--amber); display: inline-block; }
 
-    .legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
+    .btn-small {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+      font-family: var(--sans);
+      cursor: pointer;
+    }
+    .btn-small:hover { border-color: #666; }
+    .btn-small.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 600;
     }
 
-    .dot-solid {
-      width: 10px;
-      height: 2px;
-      background: var(--accent);
-      display: inline-block;
-    }
-
-    .dot-dashed {
-      width: 10px;
-      height: 0;
-      border-top: 2px dashed var(--accent-dim);
-      display: inline-block;
-    }
-
-    canvas {
-      width: 100%;
-      height: 280px;
-      display: block;
-    }
+    canvas { width: 100%; height: 300px; display: block; }
 
     .schedule-box {
       background: var(--surface);
       border: 1px solid var(--border);
       padding: 1.25rem;
     }
-
-    .schedule-title {
-      font-size: 0.85rem;
-      font-family: var(--mono);
-      color: var(--muted);
-      margin-bottom: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .schedule-list {
-      font-family: var(--mono);
-      font-size: 0.82rem;
+    .schedule-header {
       display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .schedule-row {
-      display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
-      border-bottom: 1px solid #1d1d1d;
-      padding-bottom: 0.4rem;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+    .schedule-scroll {
+      max-height: 440px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
     }
 
-    .schedule-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 0.1rem 0.4rem;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-right: 0.25rem;
+    }
+    .tag.edu { border-color: #3b4d6b; color: var(--blue); }
+    .tag.care { border-color: #6b5328; color: var(--amber); }
+
+    .formula-note {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.79rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .formula-note p { margin-bottom: 0.35rem; }
+    .formula-note p:last-child { margin-bottom: 0; }
+
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: #666;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Real Compounding vs. Compound Inflation Simulator</h1>
-    <div class="formula" id="formulaDisplay">Nominal Rate i = (1 + r)(1 + &pi;) - 1 = 13.30%</div>
+    <div class="header-top">
+      <h1>實質購買力與全生命週期財務模擬器</h1>
+      <span class="badge">後 AI 時代｜零薪資純資本買斷模式（NT$）</span>
+    </div>
+    <div class="subtitle">
+      費雪精確複利方程式：(1 + 名目報酬率 i) = (1 + 實質報酬率 r) × (1 + 複利通膨率 π)
+    </div>
   </header>
 
-  <section class="grid-controls">
-    <div class="control-card">
-      <div class="control-header">
-        <span>Initial Principal</span>
-        <span class="control-value" id="principalVal">1,000,000</span>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="life">模組一：新竹 60 年零薪資買斷試算（含雙車位與管理費）</button>
+    <button class="tab-btn" data-tab="compound">模組二：實質複利 vs. 複利通膨＆期貨點數</button>
+  </nav>
+
+  <!-- ==================== MODULE 1 ==================== -->
+  <main id="panel-life" class="panel active">
+    <div class="section-label">
+      <span>01. 新竹生活與資產參數（2026 年台幣購買力｜假設未來薪資收入為 0）</span>
+      <button class="btn-small" id="btnResetLife">重設為新竹雙車位預設值</button>
+    </div>
+
+    <section class="grid-controls">
+      <div class="control-card">
+        <div class="control-header">
+          <span>學區房＋雙平面車位（零房貸）</span>
+          <span class="control-value" id="vHouse">3,500 萬</span>
+        </div>
+        <input type="range" id="inHouse" min="1500" max="7000" step="100" value="3500" />
+        <div class="control-hint">大三/四房含雙平車、裝潢家電與稅費（第0年）</div>
       </div>
-      <input type="range" id="principal" min="100000" max="5000000" step="100000" value="1000000" />
-    </div>
 
-    <div class="control-card">
-      <div class="control-header">
-        <span>Real Growth Target (r)</span>
-        <span class="control-value" id="realRateVal">10.0%</span>
+      <div class="control-card">
+        <div class="control-header">
+          <span>大樓管理費＋持有稅與修繕</span>
+          <span class="control-value" id="vHoa">15 萬/年</span>
+        </div>
+        <input type="range" id="inHoa" min="0" max="40" step="1" value="15" />
+        <div class="control-hint" id="hHoa">含管理費、雙車位清潔、房屋地價稅與老屋修繕</div>
       </div>
-      <input type="range" id="realRate" min="1" max="20" step="0.5" value="10" />
-    </div>
 
-    <div class="control-card">
-      <div class="control-header">
-        <span>Compound Inflation (&pi;)</span>
-        <span class="control-value" id="inflationVal">3.0%</span>
+      <div class="control-card">
+        <div class="control-header">
+          <span>兩台車折舊與養車（同儕中上）</span>
+          <span class="control-value" id="vCar">65 萬/年</span>
+        </div>
+        <input type="range" id="inCar" min="0" max="150" step="5" value="65" />
+        <div class="control-hint">雙車每 10 年換車攤提＋雙份稅保油電保養</div>
       </div>
-      <input type="range" id="inflation" min="0" max="10" step="0.5" value="3" />
-    </div>
 
-    <div class="control-card">
-      <div class="control-header">
-        <span>Horizon (Years)</span>
-        <span class="control-value" id="yearsVal">15</span>
+      <div class="control-card">
+        <div class="control-header">
+          <span>純食衣住行日常（年現值）</span>
+          <span class="control-value" id="vLiving">96 萬/年</span>
+        </div>
+        <input type="range" id="inLiving" min="36" max="240" step="6" value="96" />
+        <div class="control-hint" id="hLiving">約每月 8.0 萬（飲食、水電、治裝、旅遊）</div>
       </div>
-      <input type="range" id="years" min="5" max="30" step="1" value="15" />
-    </div>
 
-    <div class="control-card">
-      <div class="control-header">
-        <span>Contract Multiplier / Pt</span>
-        <span class="control-value" id="multiplierVal">50</span>
+      <div class="control-card">
+        <div class="control-header">
+          <span>家庭與個人保險（年現值）</span>
+          <span class="control-value" id="vIns">15 萬/年</span>
+        </div>
+        <input type="range" id="inIns" min="0" max="50" step="1" value="15" />
+        <div class="control-hint">全家實支實付醫療、重大傷病與長照險</div>
       </div>
-      <input type="range" id="multiplier" min="10" max="200" step="10" value="50" />
-    </div>
-  </section>
 
-  <section class="summary-grid">
-    <div class="stat-card">
-      <div class="stat-label">Inflation Baseline</div>
-      <div class="stat-number" id="statBaseline">1,557,967</div>
-      <div class="stat-sub" id="statBaselineSub">1.56x nominal equivalent</div>
+      <div class="control-card">
+        <div class="control-header">
+          <span>養育 1 名子女總現值</span>
+          <span class="control-value" id="vEdu">1,200 萬</span>
+        </div>
+        <input type="range" id="inEdu" min="0" max="3000" step="100" value="1200" />
+        <div class="control-hint" id="hEdu">第 1～22 年均攤（含優質教育與大量補習）</div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-header">
+          <span>晚年醫療與高品質看護總現值</span>
+          <span class="control-value" id="vCare">1,200 萬</span>
+        </div>
+        <input type="range" id="inCare" min="0" max="3000" step="100" value="1200" />
+        <div class="control-hint" id="hCare">最後 10 年均攤（約 120 萬/年）</div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-header">
+          <span>每年複利通膨率 (π)</span>
+          <span class="control-value" id="vLifeInf">3.0%</span>
+        </div>
+        <input type="range" id="inLifeInf" min="0" max="8" step="0.5" value="3" />
+        <div class="control-hint" id="hInfMult">60 年後物價膨脹為 5.89 倍</div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-header">
+          <span>買房後實質年報酬率 (r)</span>
+          <span class="control-value" id="vLifeReal">3.0%</span>
+        </div>
+        <input type="range" id="inLifeReal" min="0" max="8" step="0.5" value="3" />
+        <div class="control-hint" id="hLifeNom">對應名目年化報酬率 i = 6.09%</div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-header">
+          <span>人生展望年數 (T)</span>
+          <span class="control-value" id="vLifeYears">60 年</span>
+        </div>
+        <input type="range" id="inLifeYears" min="20" max="70" step="5" value="60" />
+        <div class="control-hint">零薪資情境下純靠資本支撐之年數</div>
+      </div>
+    </section>
+
+    <div class="section-label"><span>02. 今日手頭所需資金總覽（零薪資純買斷）</span></div>
+
+    <section class="summary-grid">
+      <div class="stat-card highlight">
+        <div class="stat-label">今日手頭總資金需求（含雙車位學區房）</div>
+        <div class="stat-number green" id="sTotalReq">--</div>
+        <div class="stat-sub" id="sTotalReqSub">房款 + 投資池現值</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">買房後需投入複利之本金</div>
+        <div class="stat-number" id="sInvestReq">--</div>
+        <div class="stat-sub" id="sInvestReqSub">以目前實質報酬率折現</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">60 年總實質購買力支出（未折現）</div>
+        <div class="stat-number" id="sRawReal">--</div>
+        <div class="stat-sub">若投資僅剛好打平通膨（r = 0%）</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">純放現金不投資之名目總花費</div>
+        <div class="stat-number amber" id="sRawNom">--</div>
+        <div class="stat-sub" id="sRawNomSub">硬扛複利通膨的總金額</div>
+      </div>
+    </section>
+
+    <div class="section-label"><span>03. 各支出項目「折現回今日」實際佔比</span></div>
+
+    <section class="breakdown-grid">
+      <div class="mini-card">
+        <div class="mini-title">雙車位學區房（第0年）</div>
+        <div class="mini-val" id="bHouse">--</div>
+        <div class="mini-sub" id="bHousePct">--</div>
+      </div>
+      <div class="mini-card">
+        <div class="mini-title">日常＋管理修繕＋雙車＋保險</div>
+        <div class="mini-val" id="bBase">--</div>
+        <div class="mini-sub" id="bBaseSub">--</div>
+      </div>
+      <div class="mini-card">
+        <div class="mini-title">養育 1 名子女（前22年折現）</div>
+        <div class="mini-val" id="bEdu">--</div>
+        <div class="mini-sub" id="bEduSub">--</div>
+      </div>
+      <div class="mini-card">
+        <div class="mini-title">晚年醫療看護（後10年折現）</div>
+        <div class="mini-val" id="bCare">--</div>
+        <div class="mini-sub" id="bCareSub">--</div>
+      </div>
+    </section>
+
+    <div class="section-label"><span>04. 不同理財報酬情境對照表</span></div>
+
+    <section class="matrix-box">
+      <table>
+        <thead>
+          <tr>
+            <th>理財情境</th>
+            <th class="num">實質年報酬 (r)</th>
+            <th class="num">對應名目報酬 (i)</th>
+            <th class="num">買房後投資本金</th>
+            <th class="num">今日總資金需求（含房）</th>
+          </tr>
+        </thead>
+        <tbody id="scenarioTableBody"></tbody>
+      </table>
+    </section>
+
+    <section class="chart-box">
+      <div class="chart-header">
+        <div class="legend">
+          <span><i class="dot-solid"></i> 複利投資資金池餘額（依設定 r）</span>
+          <span><i class="dot-dashed"></i> 同筆資金若僅打平通膨（r = 0%）</span>
+          <span><i class="dot-amber"></i> 當年生活總支出</span>
+        </div>
+        <div>
+          <button class="btn-small active" id="btnModeReal">實質購買力視角（今日台幣）</button>
+          <button class="btn-small" id="btnModeNom">未來名目視角（含複利通膨）</button>
+        </div>
+      </div>
+      <canvas id="lifeChart"></canvas>
+    </section>
+
+    <section class="schedule-box">
+      <div class="schedule-header">
+        <div class="section-label" style="margin-bottom:0;">
+          <span>05. 逐年現金流與投資池餘額明細（第 1 年 ～ 第 <span id="lblMaxYear">60</span> 年）</span>
+        </div>
+        <button class="btn-small" id="btnCopyLife">一鍵複製純文字試算報告</button>
+      </div>
+      <div class="schedule-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>年份</th>
+              <th>人生階段</th>
+              <th class="num">通膨物價倍數</th>
+              <th class="num">當年實質支出</th>
+              <th class="num">當年名目支出</th>
+              <th class="num">年末餘額（實質）</th>
+              <th class="num">年末餘額（名目）</th>
+            </tr>
+          </thead>
+          <tbody id="lifeScheduleBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="formula-note">
+      <p>■ 折現模型：零薪資純資本買斷 PV = Σ [ C_real(t) / (1 + r)^t ]，其中 t = 1 ... T。</p>
+      <p>■ 費雪轉換：名目年化報酬率 i = (1 + r)(1 + π) - 1；第 t 年名目支出 C_nom(t) = C_real(t) × (1 + π)^t。</p>
+      <p>■ 單位說明：本頁全面採用台灣習慣之「萬元」與「億元」（英文圖表常見之 M 為 Million＝百萬，1M = 100 萬台幣）。</p>
+    </div>
+  </main>
+
+  <!-- ==================== MODULE 2 ==================== -->
+  <main id="panel-compound" class="panel">
+    <div class="section-label">
+      <span>01. 實質複利與期貨點數參數設定</span>
+      <span id="cFormulaDisplay" style="color:var(--text);">名目年化報酬率 i = 13.30%</span>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-label">Target Nominal Total</div>
-      <div class="stat-number" id="statTarget">6,507,710</div>
-      <div class="stat-sub" id="statRealMultiple">4.18x real purchasing power</div>
-    </div>
+    <section class="grid-controls">
+      <div class="control-card">
+        <div class="control-header">
+          <span>初始基準本金（台幣）</span>
+          <span class="control-value" id="cPrincipalVal">100 萬</span>
+        </div>
+        <input type="range" id="cPrincipal" min="100000" max="10000000" step="100000" value="1000000" />
+        <div class="control-hint">範圍：10 萬 ～ 1,000 萬元</div>
+      </div>
 
-    <div class="stat-card">
-      <div class="stat-label">Cumulative Net Profit</div>
-      <div class="stat-number" id="statNetProfit">5,507,710</div>
-      <div class="stat-sub" id="statTotalPoints">110,154 total pts</div>
-    </div>
-  </section>
+      <div class="control-card">
+        <div class="control-header">
+          <span>目標實質年增長率 (r)</span>
+          <span class="control-value" id="cRealRateVal">10.0%</span>
+        </div>
+        <input type="range" id="cRealRate" min="1" max="20" step="0.5" value="10" />
+        <div class="control-hint">扣除通膨後的真實購買力年增幅</div>
+      </div>
 
-  <section class="chart-box">
-    <div class="legend">
-      <span><i class="dot-solid"></i> Target Compounding Curve</span>
-      <span><i class="dot-dashed"></i> Inflation Baseline</span>
-    </div>
-    <canvas id="chart"></canvas>
-  </section>
+      <div class="control-card">
+        <div class="control-header">
+          <span>每年複利通膨率 (π)</span>
+          <span class="control-value" id="cInflationVal">3.0%</span>
+        </div>
+        <input type="range" id="cInflation" min="0" max="10" step="0.5" value="3" />
+        <div class="control-hint">物價每年以複利疊加膨脹</div>
+      </div>
 
-  <section class="schedule-box">
-    <div class="schedule-title">Annual Breakdown (Year | Baseline | Target | Net Gain | Required Pts)</div>
-    <div class="schedule-list" id="scheduleList"></div>
-  </section>
+      <div class="control-card">
+        <div class="control-header">
+          <span>複利試算年數 (T)</span>
+          <span class="control-value" id="cYearsVal">15 年</span>
+        </div>
+        <input type="range" id="cYears" min="5" max="30" step="1" value="15" />
+        <div class="control-hint">年交易日基準：240 個交易日</div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-header">
+          <span>期貨每點價值（契約乘數）</span>
+          <span class="control-value" id="cMultVal">50 元/點</span>
+        </div>
+        <input type="range" id="cMult" min="10" max="200" step="10" value="50" />
+        <div class="control-hint">微台 10 元｜小台 50 元｜大台 200 元</div>
+      </div>
+    </section>
+
+    <section class="summary-grid">
+      <div class="stat-card">
+        <div class="stat-label">期末通膨保本線</div>
+        <div class="stat-number" id="cStatBase">--</div>
+        <div class="stat-sub" id="cStatBaseSub">--</div>
+      </div>
+
+      <div class="stat-card highlight">
+        <div class="stat-label">期末目標名目總額</div>
+        <div class="stat-number green" id="cStatTarget">--</div>
+        <div class="stat-sub" id="cStatRealMult">--</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">期間累計總淨利</div>
+        <div class="stat-number" id="cStatProfit">--</div>
+        <div class="stat-sub" id="cStatPts">--</div>
+      </div>
+    </section>
+
+    <section class="chart-box">
+      <div class="chart-header">
+        <div class="legend">
+          <span><i class="dot-solid"></i> 目標複利總額曲線（名目）</span>
+          <span><i class="dot-dashed"></i> 複利通膨保本線</span>
+        </div>
+      </div>
+      <canvas id="compoundChart"></canvas>
+    </section>
+
+    <section class="schedule-box">
+      <div class="schedule-header">
+        <div class="section-label" style="margin-bottom:0;">
+          <span>逐年名目目標、淨利與期貨應賺點數明細</span>
+        </div>
+        <button class="btn-small" id="btnCopyCompound">一鍵複製純文字明細</button>
+      </div>
+      <div class="schedule-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>年份</th>
+              <th class="num">通膨保本線</th>
+              <th class="num">目標名目總額</th>
+              <th class="num">當年應賺淨利</th>
+              <th class="num">全年應賺點數</th>
+              <th class="num">日均點數 (240日)</th>
+            </tr>
+          </thead>
+          <tbody id="cScheduleBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Real Purchasing Power & Zero-Salary Life-Cycle Simulator</span>
+    <span>Pure HTML/CSS/JS · Zero External Dependencies</span>
+  </footer>
 
   <script>
-    const els = {
-      principal: document.getElementById("principal"),
-      realRate: document.getElementById("realRate"),
-      inflation: document.getElementById("inflation"),
-      years: document.getElementById("years"),
-      multiplier: document.getElementById("multiplier"),
-      principalVal: document.getElementById("principalVal"),
-      realRateVal: document.getElementById("realRateVal"),
-      inflationVal: document.getElementById("inflationVal"),
-      yearsVal: document.getElementById("yearsVal"),
-      multiplierVal: document.getElementById("multiplierVal"),
-      formulaDisplay: document.getElementById("formulaDisplay"),
-      statBaseline: document.getElementById("statBaseline"),
-      statBaselineSub: document.getElementById("statBaselineSub"),
-      statTarget: document.getElementById("statTarget"),
-      statRealMultiple: document.getElementById("statRealMultiple"),
-      statNetProfit: document.getElementById("statNetProfit"),
-      statTotalPoints: document.getElementById("statTotalPoints"),
-      scheduleList: document.getElementById("scheduleList"),
-      canvas: document.getElementById("chart")
+    function fmtTW(val) {
+      const abs = Math.abs(val);
+      const sign = val < 0 ? "-" : "";
+      if (abs >= 1e8) return sign + (abs / 1e8).toFixed(2) + " 億";
+      if (abs >= 1e4) {
+        const wan = abs / 1e4;
+        return sign + (wan >= 100 ? Math.round(wan).toLocaleString("zh-TW") : wan.toFixed(1)) + " 萬";
+      }
+      return sign + Math.round(abs).toLocaleString("zh-TW") + " 元";
+    }
+
+    function fmtExact(val) {
+      return Math.round(val).toLocaleString("zh-TW") + " 元";
+    }
+
+    function fmtAxisTW(val) {
+      const abs = Math.abs(val);
+      if (abs >= 1e8) return (val / 1e8).toFixed(1) + "億";
+      if (abs >= 1e4) return Math.round(val / 1e4).toLocaleString("zh-TW") + "萬";
+      return Math.round(val).toString();
+    }
+
+    // Tabs
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const panels = {
+      life: document.getElementById("panel-life"),
+      compound: document.getElementById("panel-compound")
     };
 
-    const fmt = (n) => Math.round(n).toLocaleString("en-US");
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        Object.keys(panels).forEach(k => panels[k].classList.toggle("active", k === target));
+        if (target === "life") updateLife();
+        else updateCompound();
+      });
+    });
 
-    function update() {
-      const P = Number(els.principal.value);
-      const r = Number(els.realRate.value) / 100;
-      const pi = Number(els.inflation.value) / 100;
-      const T = Number(els.years.value);
-      const mult = Number(els.multiplier.value);
+    // ==================== MODULE 1 ====================
+    const lifeEls = {
+      house: document.getElementById("inHouse"),
+      hoa: document.getElementById("inHoa"),
+      car: document.getElementById("inCar"),
+      living: document.getElementById("inLiving"),
+      ins: document.getElementById("inIns"),
+      edu: document.getElementById("inEdu"),
+      care: document.getElementById("inCare"),
+      inf: document.getElementById("inLifeInf"),
+      real: document.getElementById("inLifeReal"),
+      years: document.getElementById("inLifeYears"),
+      vHouse: document.getElementById("vHouse"),
+      vHoa: document.getElementById("vHoa"),
+      hHoa: document.getElementById("hHoa"),
+      vCar: document.getElementById("vCar"),
+      vLiving: document.getElementById("vLiving"),
+      hLiving: document.getElementById("hLiving"),
+      vIns: document.getElementById("vIns"),
+      vEdu: document.getElementById("vEdu"),
+      hEdu: document.getElementById("hEdu"),
+      vCare: document.getElementById("vCare"),
+      hCare: document.getElementById("hCare"),
+      vLifeInf: document.getElementById("vLifeInf"),
+      hInfMult: document.getElementById("hInfMult"),
+      vLifeReal: document.getElementById("vLifeReal"),
+      hLifeNom: document.getElementById("hLifeNom"),
+      vLifeYears: document.getElementById("vLifeYears"),
+      sTotalReq: document.getElementById("sTotalReq"),
+      sTotalReqSub: document.getElementById("sTotalReqSub"),
+      sInvestReq: document.getElementById("sInvestReq"),
+      sInvestReqSub: document.getElementById("sInvestReqSub"),
+      sRawReal: document.getElementById("sRawReal"),
+      sRawNom: document.getElementById("sRawNom"),
+      sRawNomSub: document.getElementById("sRawNomSub"),
+      bHouse: document.getElementById("bHouse"),
+      bHousePct: document.getElementById("bHousePct"),
+      bBase: document.getElementById("bBase"),
+      bBaseSub: document.getElementById("bBaseSub"),
+      bEdu: document.getElementById("bEdu"),
+      bEduSub: document.getElementById("bEduSub"),
+      bCare: document.getElementById("bCare"),
+      bCareSub: document.getElementById("bCareSub"),
+      scenarioBody: document.getElementById("scenarioTableBody"),
+      scheduleBody: document.getElementById("lifeScheduleBody"),
+      lblMaxYear: document.getElementById("lblMaxYear"),
+      canvas: document.getElementById("lifeChart"),
+      btnModeReal: document.getElementById("btnModeReal"),
+      btnModeNom: document.getElementById("btnModeNom"),
+      btnReset: document.getElementById("btnResetLife"),
+      btnCopy: document.getElementById("btnCopyLife")
+    };
+
+    let lifeChartMode = "real";
+    let lastLifeTextReport = "";
+
+    function calcPVForRate(params, realRate) {
+      const { T, baseAnnual, eduAnnual, eduYears, careAnnual, careStart } = params;
+      let pvBase = 0, pvEdu = 0, pvCare = 0;
+      for (let t = 1; t <= T; t++) {
+        const disc = Math.pow(1 + realRate, t);
+        pvBase += baseAnnual / disc;
+        if (t <= eduYears) pvEdu += eduAnnual / disc;
+        if (t >= careStart) pvCare += careAnnual / disc;
+      }
+      return { pvBase, pvEdu, pvCare, total: pvBase + pvEdu + pvCare };
+    }
+
+    function updateLife() {
+      const house = Number(lifeEls.house.value) * 10000;
+      const hoa = Number(lifeEls.hoa.value) * 10000;
+      const car = Number(lifeEls.car.value) * 10000;
+      const living = Number(lifeEls.living.value) * 10000;
+      const ins = Number(lifeEls.ins.value) * 10000;
+      const eduTotal = Number(lifeEls.edu.value) * 10000;
+      const careTotal = Number(lifeEls.care.value) * 10000;
+      const pi = Number(lifeEls.inf.value) / 100;
+      const r = Number(lifeEls.real.value) / 100;
+      const T = Number(lifeEls.years.value);
+
+      const nomRate = (1 + r) * (1 + pi) - 1;
+      const baseAnnual = living + hoa + car + ins;
+      const eduYears = Math.min(22, T);
+      const eduAnnual = eduYears > 0 ? eduTotal / eduYears : 0;
+      const careYears = Math.min(10, T);
+      const careStart = T - careYears + 1;
+      const careAnnual = careYears > 0 ? careTotal / careYears : 0;
+      const infMultT = Math.pow(1 + pi, T);
+
+      lifeEls.vHouse.textContent = fmtTW(house);
+      lifeEls.vHoa.textContent = fmtTW(hoa) + "/年";
+      lifeEls.hHoa.textContent = `約每月 ${(hoa / 120000).toFixed(2)} 萬（管理費、雙車位清潔、房屋稅與修繕）`;
+      lifeEls.vCar.textContent = fmtTW(car) + "/年";
+      lifeEls.vLiving.textContent = fmtTW(living) + "/年";
+      lifeEls.hLiving.textContent = `每月 ${(living / 120000).toFixed(1)} 萬｜固定總支出 ${fmtTW(baseAnnual)}/年（約 ${(baseAnnual / 120000).toFixed(1)} 萬/月）`;
+      lifeEls.vIns.textContent = fmtTW(ins) + "/年";
+      lifeEls.vEdu.textContent = fmtTW(eduTotal);
+      lifeEls.hEdu.textContent = `第 1～${eduYears} 年均攤（約 ${(eduAnnual / 10000).toFixed(1)} 萬/年，含教育補習）`;
+      lifeEls.vCare.textContent = fmtTW(careTotal);
+      lifeEls.hCare.textContent = `第 ${careStart}～${T} 年均攤（約 ${(careAnnual / 10000).toFixed(1)} 萬/年）`;
+      lifeEls.vLifeInf.textContent = (pi * 100).toFixed(1) + "%";
+      lifeEls.hInfMult.textContent = `${T} 年後物價膨脹為 ${infMultT.toFixed(2)} 倍`;
+      lifeEls.vLifeReal.textContent = (r * 100).toFixed(1) + "%";
+      lifeEls.hLifeNom.textContent = `對應名目年化報酬率 i = ${(nomRate * 100).toFixed(2)}%`;
+      lifeEls.vLifeYears.textContent = `${T} 年`;
+      lifeEls.lblMaxYear.textContent = T;
+
+      const pObj = { T, baseAnnual, eduAnnual, eduYears, careAnnual, careStart };
+
+      const pvCurr = calcPVForRate(pObj, r);
+      const pvZero = calcPVForRate(pObj, 0);
+      const cashRealRate = 1 / (1 + pi) - 1;
+      const pvCash = calcPVForRate(pObj, cashRealRate);
+      const pvDual = calcPVForRate(pObj, 0.05);
+
+      const totalReq = house + pvCurr.total;
+      const totalZero = house + pvZero.total;
+      const totalCash = house + pvCash.total;
+      const totalDual = house + pvDual.total;
+
+      lifeEls.sTotalReq.textContent = fmtTW(totalReq);
+      lifeEls.sTotalReqSub.textContent = `房 ${fmtTW(house)} ＋ 投資池 ${fmtTW(pvCurr.total)}`;
+      lifeEls.sInvestReq.textContent = fmtTW(pvCurr.total);
+      lifeEls.sInvestReqSub.textContent = `實質 ${(r * 100).toFixed(1)}% / 名目 ${(nomRate * 100).toFixed(2)}%`;
+      lifeEls.sRawReal.textContent = fmtTW(totalZero);
+      lifeEls.sRawNom.textContent = fmtTW(totalCash);
+      lifeEls.sRawNomSub.textContent = `房款外另需現金 ${fmtTW(pvCash.total)}`;
+
+      const pct = (v) => totalReq > 0 ? ((v / totalReq) * 100).toFixed(1) + "% 佔總需求" : "0%";
+      lifeEls.bHouse.textContent = fmtTW(house);
+      lifeEls.bHousePct.textContent = pct(house);
+      lifeEls.bBase.textContent = fmtTW(pvCurr.pvBase);
+      lifeEls.bBaseSub.textContent = `${pct(pvCurr.pvBase)}（未折現 ${fmtTW(baseAnnual * T)}）`;
+      lifeEls.bEdu.textContent = fmtTW(pvCurr.pvEdu);
+      lifeEls.bEduSub.textContent = `${pct(pvCurr.pvEdu)}（未折現 ${fmtTW(eduTotal)}）`;
+      lifeEls.bCare.textContent = fmtTW(pvCurr.pvCare);
+      lifeEls.bCareSub.textContent = `${pct(pvCurr.pvCare)}（未折現 ${fmtTW(careTotal)}）`;
+
+      const scenarios = [
+        { name: "純放現金不投資（硬扛複利通膨）", rVal: cashRealRate, iVal: 0, inv: pvCash.total, tot: totalCash, isCurr: false },
+        { name: "投資剛好打平通膨（零實質成長）", rVal: 0, iVal: pi, inv: pvZero.total, tot: totalZero, isCurr: Math.abs(r - 0) < 1e-6 },
+        { name: `目前設定情境（實質 ${(r * 100).toFixed(1)}%）`, rVal: r, iVal: nomRate, inv: pvCurr.total, tot: totalReq, isCurr: true },
+        { name: "雙錨系統參考（實質 5.0%）", rVal: 0.05, iVal: 1.05 * (1 + pi) - 1, inv: pvDual.total, tot: totalDual, isCurr: Math.abs(r - 0.05) < 1e-6 }
+      ];
+
+      const uniqueScenarios = scenarios.filter((s, idx) => {
+        if (idx === 2 && (Math.abs(r - 0) < 1e-6 || Math.abs(r - 0.05) < 1e-6)) return false;
+        return true;
+      });
+
+      lifeEls.scenarioBody.innerHTML = uniqueScenarios.map(s => `
+        <tr class="${s.isCurr ? "active-row" : ""}">
+          <td>${s.name}</td>
+          <td class="num">${(s.rVal * 100).toFixed(2)}%</td>
+          <td class="num">${(s.iVal * 100).toFixed(2)}%</td>
+          <td class="num">${fmtTW(s.inv)}</td>
+          <td class="num">${fmtTW(s.tot)}</td>
+        </tr>
+      `).join("");
+
+      const balReal = [pvCurr.total];
+      const balNom = [pvCurr.total];
+      const zeroReal = [pvCurr.total];
+      const zeroNom = [pvCurr.total];
+      const spendRealArr = [0];
+      const spendNomArr = [0];
+
+      let rowsHTML = "";
+      let reportLines = [
+        `【新竹 ${T} 年零薪資純資本買斷試算報告】`,
+        `學區房含雙車位（零房貸）：${fmtTW(house)}`,
+        `日常固定年支出：${fmtTW(baseAnnual)}/年（食衣住行 ${fmtTW(living)} + 管理修繕稅 ${fmtTW(hoa)} + 雙車 ${fmtTW(car)} + 保險 ${fmtTW(ins)}）`,
+        `養育1名子女（第1~${eduYears}年）：總現值 ${fmtTW(eduTotal)}`,
+        `晚年醫療與看護（第${careStart}~${T}年）：總現值 ${fmtTW(careTotal)}`,
+        `複利通膨率：${(pi * 100).toFixed(1)}%（${T}年後物價膨脹 ${infMultT.toFixed(2)} 倍）`,
+        `實質年報酬率：${(r * 100).toFixed(1)}%（對應名目年化 ${(nomRate * 100).toFixed(2)}%）`,
+        `----------------------------------------`,
+        `今日手頭總資金需求（含房）：${fmtTW(totalReq)}`,
+        `  - 雙車位學區房：${fmtTW(house)}`,
+        `  - 買房後投資本金：${fmtTW(pvCurr.total)}`,
+        `對照：純放現金需 ${fmtTW(totalCash)}｜打平通膨需 ${fmtTW(totalZero)}｜雙錨5%實質需 ${fmtTW(totalDual)}`
+      ];
+
+      let currR = pvCurr.total;
+      let currZeroR = pvCurr.total;
+
+      for (let t = 1; t <= T; t++) {
+        const mult = Math.pow(1 + pi, t);
+        const cReal = baseAnnual + (t <= eduYears ? eduAnnual : 0) + (t >= careStart ? careAnnual : 0);
+        const cNom = cReal * mult;
+
+        currR = Math.max(0, currR * (1 + r) - cReal);
+        currZeroR = Math.max(0, currZeroR - cReal);
+
+        balReal.push(currR);
+        balNom.push(currR * mult);
+        zeroReal.push(currZeroR);
+        zeroNom.push(currZeroR * mult);
+        spendRealArr.push(cReal);
+        spendNomArr.push(cNom);
+
+        let tags = "";
+        if (t <= eduYears) tags += `<span class="tag edu">育兒教育</span>`;
+        if (t >= careStart) tags += `<span class="tag care">晚年看護</span>`;
+        if (!tags) tags = `<span class="tag">平穩期</span>`;
+
+        rowsHTML += `
+          <tr>
+            <td class="num" style="text-align:left;">第 ${String(t).padStart(2, "0")} 年</td>
+            <td>${tags}</td>
+            <td class="num">${mult.toFixed(2)}x</td>
+            <td class="num">${fmtTW(cReal)}</td>
+            <td class="num">${fmtTW(cNom)}</td>
+            <td class="num">${fmtTW(currR)}</td>
+            <td class="num">${fmtTW(currR * mult)}</td>
+          </tr>
+        `;
+      }
+
+      lastLifeTextReport = reportLines.join("\n");
+      lifeEls.scheduleBody.innerHTML = rowsHTML;
+
+      if (lifeChartMode === "real") drawLifeChart(balReal, zeroReal, spendRealArr);
+      else drawLifeChart(balNom, zeroNom, spendNomArr);
+    }
+
+    function drawLifeChart(mainSeries, zeroSeries, spendSeries) {
+      const canvas = lifeEls.canvas;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width, h = rect.height;
+      const pad = { top: 18, right: 20, bottom: 30, left: 68 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const maxVal = Math.max(...mainSeries, ...zeroSeries, ...spendSeries, 1000000) * 1.08;
+      const T = mainSeries.length - 1;
+      const xPos = (t) => pad.left + (t / T) * plotW;
+      const yPos = (v) => pad.top + plotH - (v / maxVal) * plotH;
+
+      ctx.strokeStyle = "#222222";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#777777";
+      ctx.font = "11px monospace";
+      ctx.textAlign = "right";
+
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxVal / 4) * i;
+        const y = yPos(val);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(fmtAxisTW(val), pad.left - 8, y + 4);
+      }
+
+      ctx.textAlign = "center";
+      const step = T <= 30 ? 5 : 10;
+      for (let t = 0; t <= T; t += step) ctx.fillText(`第${t}年`, xPos(t), h - 8);
+
+      ctx.fillStyle = "rgba(251, 191, 36, 0.25)";
+      const barW = Math.max(2, plotW / T - 2);
+      for (let t = 1; t <= T; t++) {
+        const y = yPos(spendSeries[t]);
+        ctx.fillRect(xPos(t) - barW / 2, y, barW, pad.top + plotH - y);
+      }
+
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "#666666";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      zeroSeries.forEach((v, t) => t === 0 ? ctx.moveTo(xPos(t), yPos(v)) : ctx.lineTo(xPos(t), yPos(v)));
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      mainSeries.forEach((v, t) => t === 0 ? ctx.moveTo(xPos(t), yPos(v)) : ctx.lineTo(xPos(t), yPos(v)));
+      ctx.stroke();
+    }
+
+    lifeEls.btnModeReal.addEventListener("click", () => {
+      lifeChartMode = "real";
+      lifeEls.btnModeReal.classList.add("active");
+      lifeEls.btnModeNom.classList.remove("active");
+      updateLife();
+    });
+
+    lifeEls.btnModeNom.addEventListener("click", () => {
+      lifeChartMode = "nominal";
+      lifeEls.btnModeNom.classList.add("active");
+      lifeEls.btnModeReal.classList.remove("active");
+      updateLife();
+    });
+
+    lifeEls.btnReset.addEventListener("click", () => {
+      lifeEls.house.value = 3500;
+      lifeEls.hoa.value = 15;
+      lifeEls.car.value = 65;
+      lifeEls.living.value = 96;
+      lifeEls.ins.value = 15;
+      lifeEls.edu.value = 1200;
+      lifeEls.care.value = 1200;
+      lifeEls.inf.value = 3;
+      lifeEls.real.value = 3;
+      lifeEls.years.value = 60;
+      updateLife();
+    });
+
+    lifeEls.btnCopy.addEventListener("click", () => {
+      navigator.clipboard.writeText(lastLifeTextReport).then(() => {
+        const old = lifeEls.btnCopy.textContent;
+        lifeEls.btnCopy.textContent = "已複製到剪貼簿 ✓";
+        setTimeout(() => lifeEls.btnCopy.textContent = old, 1800);
+      });
+    });
+
+    ["house", "hoa", "car", "living", "ins", "edu", "care", "inf", "real", "years"].forEach(k => {
+      lifeEls[k].addEventListener("input", updateLife);
+    });
+
+    // ==================== MODULE 2 ====================
+    const cEls = {
+      principal: document.getElementById("cPrincipal"),
+      realRate: document.getElementById("cRealRate"),
+      inflation: document.getElementById("cInflation"),
+      years: document.getElementById("cYears"),
+      mult: document.getElementById("cMult"),
+      principalVal: document.getElementById("cPrincipalVal"),
+      realRateVal: document.getElementById("cRealRateVal"),
+      inflationVal: document.getElementById("cInflationVal"),
+      yearsVal: document.getElementById("cYearsVal"),
+      multVal: document.getElementById("cMultVal"),
+      formulaDisplay: document.getElementById("cFormulaDisplay"),
+      statBase: document.getElementById("cStatBase"),
+      statBaseSub: document.getElementById("cStatBaseSub"),
+      statTarget: document.getElementById("cStatTarget"),
+      statRealMult: document.getElementById("cStatRealMult"),
+      statProfit: document.getElementById("cStatProfit"),
+      statPts: document.getElementById("cStatPts"),
+      scheduleBody: document.getElementById("cScheduleBody"),
+      canvas: document.getElementById("compoundChart"),
+      btnCopy: document.getElementById("btnCopyCompound")
+    };
+
+    let lastCompoundReport = "";
+
+    function updateCompound() {
+      const P = Number(cEls.principal.value);
+      const r = Number(cEls.realRate.value) / 100;
+      const pi = Number(cEls.inflation.value) / 100;
+      const T = Number(cEls.years.value);
+      const mult = Number(cEls.mult.value);
       const nominalRate = (1 + r) * (1 + pi) - 1;
 
-      els.principalVal.textContent = fmt(P);
-      els.realRateVal.textContent = (r * 100).toFixed(1) + "%";
-      els.inflationVal.textContent = (pi * 100).toFixed(1) + "%";
-      els.yearsVal.textContent = T;
-      els.multiplierVal.textContent = fmt(mult);
-      els.formulaDisplay.textContent =
-        `Nominal Rate i = (1 + ${(r * 100).toFixed(1)}%)(1 + ${(pi * 100).toFixed(1)}%) - 1 = ${(nominalRate * 100).toFixed(2)}%`;
+      cEls.principalVal.textContent = fmtTW(P);
+      cEls.realRateVal.textContent = (r * 100).toFixed(1) + "%";
+      cEls.inflationVal.textContent = (pi * 100).toFixed(1) + "%";
+      cEls.yearsVal.textContent = `${T} 年`;
+      cEls.multVal.textContent = `${mult} 元/點`;
+      cEls.formulaDisplay.textContent =
+        `名目年化報酬率 i = (1 + ${(r * 100).toFixed(1)}%)(1 + ${(pi * 100).toFixed(1)}%) - 1 = ${(nominalRate * 100).toFixed(2)}%`;
 
       const targetSeries = [P];
       const baseSeries = [P];
       let rowsHTML = "";
+      let lines = [
+        `【實質複利 vs. 複利通膨試算】`,
+        `初始本金：${fmtExact(P)}｜實質目標：${(r * 100).toFixed(1)}%｜通膨率：${(pi * 100).toFixed(1)}%｜名目年化：${(nominalRate * 100).toFixed(2)}%｜每點 ${mult} 元`
+      ];
 
       for (let t = 1; t <= T; t++) {
         const prevTarget = targetSeries[t - 1];
@@ -333,14 +1117,16 @@
         baseSeries.push(currBase);
 
         rowsHTML += `
-          <div class="schedule-row">
-            <span>Y${String(t).padStart(2, "0")}</span>
-            <span>Base: ${fmt(currBase)}</span>
-            <span>Target: ${fmt(currTarget)}</span>
-            <span>Gain: +${fmt(netGain)}</span>
-            <span>${fmt(ptsYear)} pts (${ptsDay.toFixed(2)}/d)</span>
-          </div>
+          <tr>
+            <td class="num" style="text-align:left;">第 ${String(t).padStart(2, "0")} 年</td>
+            <td class="num">${fmtExact(currBase)}</td>
+            <td class="num">${fmtExact(currTarget)}</td>
+            <td class="num">+${fmtExact(netGain)}</td>
+            <td class="num">${Math.round(ptsYear).toLocaleString("zh-TW")} 點</td>
+            <td class="num">${ptsDay.toFixed(2)} 點/日</td>
+          </tr>
         `;
+        lines.push(`第 ${t} 年：通膨線 ${fmtExact(currBase)}｜目標 ${fmtExact(currTarget)}｜淨利 ${fmtExact(netGain)}｜${Math.round(ptsYear)} 點 (日均 ${ptsDay.toFixed(2)})`);
       }
 
       const finalTarget = targetSeries[T];
@@ -348,30 +1134,31 @@
       const totalGain = finalTarget - P;
       const totalPts = totalGain / mult;
 
-      els.statBaseline.textContent = fmt(finalBase);
-      els.statBaselineSub.textContent = `${(finalBase / P).toFixed(2)}x nominal equivalent`;
-      els.statTarget.textContent = fmt(finalTarget);
-      els.statRealMultiple.textContent = `${Math.pow(1 + r, T).toFixed(2)}x real purchasing power`;
-      els.statNetProfit.textContent = fmt(totalGain);
-      els.statTotalPoints.textContent = `${fmt(totalPts)} total pts`;
-      els.scheduleList.innerHTML = rowsHTML;
+      cEls.statBase.textContent = fmtTW(finalBase);
+      cEls.statBaseSub.textContent = `需 ${(finalBase / P).toFixed(2)} 倍名目金額保本`;
+      cEls.statTarget.textContent = fmtTW(finalTarget);
+      cEls.statRealMult.textContent = `實質購買力成長為 ${Math.pow(1 + r, T).toFixed(2)} 倍`;
+      cEls.statProfit.textContent = fmtTW(totalGain);
+      cEls.statPts.textContent = `累計 ${Math.round(totalPts).toLocaleString("zh-TW")} 點（年均 ${Math.round(totalPts / T).toLocaleString("zh-TW")} 點）`;
+      cEls.scheduleBody.innerHTML = rowsHTML;
+      lastCompoundReport = lines.join("\n");
 
-      drawChart(targetSeries, baseSeries);
+      drawCompoundChart(targetSeries, baseSeries);
     }
 
-    function drawChart(targetSeries, baseSeries) {
-      const canvas = els.canvas;
+    function drawCompoundChart(targetSeries, baseSeries) {
+      const canvas = cEls.canvas;
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
 
       const ctx = canvas.getContext("2d");
       ctx.scale(dpr, dpr);
 
-      const w = rect.width;
-      const h = rect.height;
-      const pad = { top: 16, right: 16, bottom: 28, left: 68 };
+      const w = rect.width, h = rect.height;
+      const pad = { top: 18, right: 20, bottom: 30, left: 68 };
       const plotW = w - pad.left - pad.right;
       const plotH = h - pad.top - pad.bottom;
 
@@ -380,11 +1167,9 @@
       const maxVal = Math.max(...targetSeries) * 1.05;
       const minVal = Math.min(...baseSeries) * 0.9;
       const T = targetSeries.length - 1;
-
       const xPos = (t) => pad.left + (t / T) * plotW;
       const yPos = (v) => pad.top + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
 
-      // Grid lines
       ctx.strokeStyle = "#222222";
       ctx.lineWidth = 1;
       ctx.fillStyle = "#777777";
@@ -398,43 +1183,48 @@
         ctx.moveTo(pad.left, y);
         ctx.lineTo(w - pad.right, y);
         ctx.stroke();
-        ctx.fillText((val / 1000000).toFixed(2) + "M", pad.left - 8, y + 4);
+        ctx.fillText(fmtAxisTW(val), pad.left - 8, y + 4);
       }
 
-      // X labels
       ctx.textAlign = "center";
       const step = Math.max(1, Math.floor(T / 5));
-      for (let t = 0; t <= T; t += step) {
-        ctx.fillText("Y" + t, xPos(t), h - 8);
-      }
+      for (let t = 0; t <= T; t += step) ctx.fillText(`第${t}年`, xPos(t), h - 8);
 
-      // Inflation baseline (dashed)
       ctx.save();
       ctx.setLineDash([5, 5]);
       ctx.strokeStyle = "#666666";
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      baseSeries.forEach((v, t) => {
-        t === 0 ? ctx.moveTo(xPos(t), yPos(v)) : ctx.lineTo(xPos(t), yPos(v));
-      });
+      baseSeries.forEach((v, t) => t === 0 ? ctx.moveTo(xPos(t), yPos(v)) : ctx.lineTo(xPos(t), yPos(v)));
       ctx.stroke();
       ctx.restore();
 
-      // Target compounding curve (solid white)
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      targetSeries.forEach((v, t) => {
-        t === 0 ? ctx.moveTo(xPos(t), yPos(v)) : ctx.lineTo(xPos(t), yPos(v));
-      });
+      targetSeries.forEach((v, t) => t === 0 ? ctx.moveTo(xPos(t), yPos(v)) : ctx.lineTo(xPos(t), yPos(v)));
       ctx.stroke();
     }
 
-    ["principal", "realRate", "inflation", "years", "multiplier"].forEach((id) => {
-      els[id].addEventListener("input", update);
+    cEls.btnCopy.addEventListener("click", () => {
+      navigator.clipboard.writeText(lastCompoundReport).then(() => {
+        const old = cEls.btnCopy.textContent;
+        cEls.btnCopy.textContent = "已複製到剪貼簿 ✓";
+        setTimeout(() => cEls.btnCopy.textContent = old, 1800);
+      });
     });
-    window.addEventListener("resize", update);
-    update();
+
+    ["principal", "realRate", "inflation", "years", "mult"].forEach(k => {
+      cEls[k].addEventListener("input", updateCompound);
+    });
+
+    window.addEventListener("resize", () => {
+      if (panels.life.classList.contains("active")) updateLife();
+      else updateCompound();
+    });
+
+    updateLife();
+    updateCompound();
   </script>
 </body>
 </html>
